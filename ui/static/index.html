@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pipeline 3D</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <h1>Pipeline 3D</h1>
+  <span class="chip" style="display:flex;align-items:center;gap:8px;padding:4px 6px 4px 10px">📁 Output: <b id="output">— nie wybrano —</b>
+    <button class="btn" style="padding:3px 10px" id="zmienOutput">Zmień…</button></span>
+  <div class="gpu" id="karty"></div>
+  <button class="btn" id="scOtworz" title="ścieżki do narzędzi, wag modeli, środowisk i projektów – zapis w configs/sciezki.json" style="padding:4px 10px">⚙ Ścieżki</button>
+  <span class="chip" id="qwenChip" title="usługa Qwen-Image">Qwen: <b id="qwenStan">?</b>
+    <button class="btn" style="padding:1px 8px;font-size:11px" id="qwenStop">zatrzymaj</button></span>
+</header>
+<nav id="nav">
+  <button class="on" data-k="1">1. Qwen-Image 2.1</button>
+  <button data-k="2">2. Bryła</button>
+  <button data-k="3">3. Clean</button>
+  <button data-k="5">4. Tekstury</button>
+  <button data-k="4">5. Szkielet</button>
+  <button data-k="6">6. Animacja</button>
+  <button data-k="7">7. Eksport do silnika</button>
+  <button data-k="8">8. Tło 2D</button>
+</nav>
+<div class="zad"><span id="zadanie" class="dim">brak zadań</span><div class="pas"><div id="pasek"></div></div><span id="krok" class="dim"></span>
+  <details><summary class="dim" style="cursor:pointer">log</summary><pre id="log"></pre></details></div>
+<main>
+
+<!-- ================= KARTA 1: Qwen ================= -->
+<div class="karta on" id="k1">
+  <p class="intro"><b>Wyniki zapisują się do:</b> <code><span class="outRel"></span>/01_qwen/generate · edit · tyl</code><br>
+  Dwie niezależne części: <b>Generowanie</b> tworzy nowe obrazy z promptów, <b>Qwen edit</b> zamienia istniejące grafiki na render 3D (opcjonalnie z widokiem z tyłu).</p>
+  <section style="margin-bottom:16px">
+    <h2><span class="n">★</span> Postać z opisu i manifest uzupełnień (proces 3.11.2026)</h2>
+    <p class="opis"><b>Postać z opisu</b>: prompt = <b>początek</b> (np. układ arkusza, poza) + dodatkowe zdania + opis z manifestu (ucięty od podanej frazy) + <b>koniec</b> (np. styl, tło) – wszystko z pól poniżej, nic na sztywno; szablon zapamiętywany dla każdego folderu output. Bez filtra, który wycinał zdania z „single”/„no”. Zdania wpisuj pozytywnie (Qwen nie rozumie zaprzeczeń). Akceptacja kopiuje przód i tył do <code>postacie_zatwierdzone/</code> (poprzednie → <code>stare/</code>). <b>Manifest uzupełnień</b>: przedmioty z polem <code>widok</code> (pojedynczy / dwa) i <code>obraz_referencji</code>; gotowe obrazy są pomijane.</p>
+    <div class="row"><button class="btn" id="grManPost">📄 Manifest postaci…</button><div class="path" id="grManPostS">— nie wybrano —</div>
+      <label class="small"><input type="checkbox" id="grWsz"> wszystkie</label><label class="small">seed <input type="number" id="grSeed" value="42" style="width:70px"></label>
+      <button class="btn pri" id="grGeneruj">🖼 Generuj zaznaczone</button><button class="btn" id="grAkceptuj">✔ Akceptuj → postacie_zatwierdzone</button><span class="small blad" id="grBlad"></span></div>
+    <div class="ustaw" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+      <label class="f">Początek promptu (układ, poza) <textarea id="grPoczatek" rows="3" placeholder="pusty = bez początku"></textarea></label>
+      <label class="f">Koniec promptu (styl, tło) <textarea id="grKoniec" rows="3" placeholder="pusty = styl tylko z opisu w manifeście"></textarea></label>
+    </div>
+    <div class="row"><label class="small">utnij opis z manifestu od frazy <input id="grObetnij" placeholder="np. Full-body view" style="width:180px"></label>
+      <button class="btn" id="grSzablonZapisz">💾 Zapisz szablon</button><button class="btn" id="grSzablonSzept" title="wczytuje szablon z pliku „szablon_postaci” (⚙ Ścieżki); tylko wpisuje do pól – zapisz, żeby używać">↧ Wczytaj szablon z pliku</button></div>
+    <label class="f">Dodatkowe zdania przed opisem (opcjonalnie) <textarea id="grDodatek" rows="2" placeholder="np. Both hands are drawn large and sharp: each hand has exactly five fingers…"></textarea></label>
+    <div class="panel" style="max-height:260px;overflow:auto"><table class="manifest"><thead><tr><th></th><th>ID</th><th>opis z manifestu</th><th>stan</th></tr></thead><tbody id="grLista"></tbody></table></div>
+    <div class="row"><button class="btn" id="grManUzup">📄 Manifest uzupełnień…</button><div class="path" id="grManUzupS">— nie wybrano —</div><button class="btn" id="grUzupGeneruj">🖼 Generuj brakujące obrazy</button></div>
+  </section>
+  <div class="grid2">
+
+  <section>
+    <h2><span class="n">A</span> Generowanie obrazu (Qwen-Image 2.1)</h2>
+    <p class="opis">Nowy obraz z opisu. Pojedynczo – wpisujesz prompt; batch – wybierasz manifest JSON z promptami.</p>
+    <div class="seg" id="genTryb"><button class="on" data-t="single">Pojedynczy obraz</button><button data-t="batch">Batch z manifestu</button></div>
+    <div id="genSingle" style="margin-top:12px">
+      <label class="f">Nazwa (id) – opcjonalnie <input type="text" id="genId" placeholder="np. urtica_dioica"></label>
+      <label class="f" style="margin-top:8px">Prompt <textarea id="genPrompt"></textarea></label>
+    </div>
+    <div class="note" style="margin-top:8px;font-size:12.5px">Postać ludzka? Opisz odsłoniętą szyję, np. <i>„her neck and throat clearly visible above the shirt collar”</i> – wtedy w kartach 2 i 3 działa <b>dokładna twarz</b>. Nakrycie głowy zawiązane na głowie; kaptur, chusta na ramionach czy wysoki kołnierz zasłaniają szyję i twarz zostaje zwykła.</div>
+    <div id="genBatch" class="hide" style="margin-top:12px">
+      <div class="row"><button class="btn" id="manifestWybierz">📄 Wybierz manifest JSON…</button><div class="path" id="manifestSciezka">— nie wybrano —</div></div>
+      <table class="manifest"><thead><tr><th><input type="checkbox" id="manifestWszystkie" checked></th><th>id</th><th>kategoria</th><th>rozdzielczość</th><th>ustawienia z manifestu</th><th>prompt</th></tr></thead><tbody id="manifestLista"></tbody></table>
+      <div class="small dim" style="margin-top:6px">Rozdzielczość z manifestu ma pierwszeństwo przed ustawieniem poniżej. Pola <code>wymiar, origin, szkielet, dwustronny, tris, tex, glowa</code> idą z kategorią przez karty 2→3→4→6 i nadpisują preset kategorii (<code>ui/presety.json</code>).</div>
+    </div>
+    <div class="row small" style="gap:8px;margin:10px 0 0"><b>Co generuję:</b>
+      <div class="seg" id="genRodzaj"><button data-r="postac">Postać – przód + tył</button><button data-r="modul">Moduł – arkusz A | B</button><button data-r="inne">Zwierzę / roślina / inne – jeden obraz</button></div>
+      <span class="dim">(wybór obowiązkowy. Postać: arkusz przód + tył, później tekstura w karcie 4. Moduł: prompt i rozdzielczość z manifestu bez zmian, arkusz cięty w połowie na A i B. Jeden obraz: prompt z manifestu bez zmian, model teksturowany w całości)</span></div>
+    <div class="ustaw">
+      <label class="f">Kroki <input type="number" id="genKroki" value="20" min="1" max="100"></label>
+      <label class="f">Rozdzielczość <select id="genRozd"></select></label>
+      <label class="f">CFG <input type="number" id="genCfg" value="4.0" step="0.5" min="1" max="20"></label>
+      <label class="f">Seed <span class="row" style="gap:4px"><input type="number" id="genSeed" value="42" style="flex:1;min-width:0"><button class="btn" data-los="genSeed" title="losowy">🎲</button></span></label>
+    </div>
+    <button class="btn pri big" id="generuj">▶ Generuj</button> <span class="small blad" id="genBlad"></span>
+    <div class="panel wyn">
+      <div class="tyt"><b>Wyniki generowania</b> <span class="dim">zaakceptowane trafiają do „Gotowe z części A” obok</span></div>
+      <div class="wyb" id="genWyniki"></div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="n">B</span> Qwen edit – grafika → render 3D</h2>
+    <p class="opis">Ta sama roślina/obiekt, ale z bryłą, światłem i białym tłem – tak, żeby model 3D nie wyszedł płaski. Opcjonalnie, głównie dla grafik z dysku: obrazy z części A z dwoma widokami idą od razu do karty 2.</p>
+    <div class="panel">
+      <div class="tyt"><b>Gotowe z części A</b> – zaakceptowane, jeszcze nieprzerobione <span class="dim" id="gotoweIle"></span></div>
+      <div class="wyb" id="gotoweA"></div>
+    </div>
+    <div class="panel">
+      <div class="tyt"><b>Z dysku</b> – pliki spoza pipeline'u
+        <span class="dim" style="display:flex;gap:6px"><button class="btn" id="dyskPliki">🖼️ Wybierz obrazy…</button><button class="btn" id="dyskFolder">📁 Wybierz cały folder…</button><button class="btn" id="dyskWyczysc" title="usuń listę">✕</button></span></div>
+      <div class="wyb" id="dysk"></div>
+    </div>
+    <label class="f" style="margin-top:10px">Prompt – domyślny „render 3D” (w miejsce {name} wstawiana jest nazwa z pliku) <textarea id="edPrompt"></textarea></label>
+    <div class="ustaw">
+      <label class="f">Kroki <input type="number" id="edKroki" value="20" min="1" max="100"></label>
+      <label class="f">Rozdzielczość <select id="edRozd"></select></label>
+      <label class="f">CFG <input type="number" id="edCfg" value="4.0" step="0.5" min="1" max="20"></label>
+      <label class="f">Seed <span class="row" style="gap:4px"><input type="number" id="edSeed" value="42" style="flex:1;min-width:0"><button class="btn" data-los="edSeed" title="losowy">🎲</button></span></label>
+    </div>
+    <label class="row small" style="gap:6px;margin:4px 0 6px"><input type="checkbox" id="edTyl"> <b>Generuj też widok z tyłu</b> <span class="dim">(drugi przebieg, referencją jest wygenerowany render)</span></label>
+    <div id="tylBox" class="hide"><label class="f">Prompt widoku z tyłu <textarea id="edPromptTyl"></textarea></label></div>
+    <button class="btn pri big" id="edytuj">▶ Zamień na render 3D</button> <span class="small blad" id="edBlad"></span>
+    <div class="panel wyn"><div class="tyt"><b>Wyniki Qwen edit</b> <span class="dim">zaakceptowane trafiają do karty 2 – Modelowanie 3D</span></div>
+      <div class="pary" style="margin-top:0" id="edWyniki"></div></div>
+  </section>
+  </div>
+  <div class="note">Jeśli karty potrzebne Qwenowi (RTX 3090 i 3080) są zajęte przez inny proces, zadanie się nie uruchomi i w logu pojawi się, co je zajmuje.</div>
+</div>
+
+<div class="karta" id="k2">
+  <p class="intro"><b>Wyniki zapisują się do:</b> <code><span class="outRel"></span>/02_model3d/&lt;id&gt;/</code> – model GLB, obracający się podgląd, obraz po wycięciu tła, raport<br>
+  Arkusz przód + tył → bryła (TRELLIS.2). Docelową liczbę trójkątów robi od razu eksport TRELLIS (wg presetu kategorii, postać 125 000) – clean już nie decymuje. Tekstura z tego kroku jest robocza; ostateczną robi karta 4. Partia dzieli się na zaznaczone karty GPU, jeden proces na kartę. Przed startem UI zatrzymuje swoją usługę Qwen. Zaakceptowana bryła przechodzi przez clean sama.</p>
+  <div class="grid2" style="grid-template-columns:minmax(0,2fr) minmax(0,3fr)">
+  <section>
+    <h2><span class="n">1</span> Wejście</h2>
+    <p class="opis">Zaznacz obrazy do zamiany na model 3D. Obraz z widokiem z tyłu pokazuje się w parze (przód | tył).</p>
+    <div class="panel">
+      <div class="tyt"><b>Postacie zatwierdzone</b> – <code>postacie_zatwierdzone/&lt;ID&gt;_przod.png</code> (+ tył) <span class="dim" id="m3PostacieIle"></span>
+        <span class="dim"><label class="small"><input type="checkbox" id="m3PostWsz"> wszystkie</label></span></div>
+      <div class="wyb" style="grid-template-columns:repeat(auto-fill,minmax(110px,1fr));max-height:200px;overflow:auto" id="m3Postacie"></div>
+    </div>
+    <div class="panel">
+      <div class="tyt"><b>Gotowe z karty 1</b> – zaakceptowane, jeszcze bez modelu <span class="dim" id="m3GotoweIle"></span></div>
+      <div class="wyb" style="grid-template-columns:repeat(auto-fill,minmax(120px,1fr))" id="m3Gotowe"></div>
+    </div>
+    <div class="panel">
+      <div class="tyt"><b>Z dysku</b> – obrazy spoza pipeline'u
+        <span class="dim" style="display:flex;gap:6px"><button class="btn" id="m3Pliki">🖼️ Wybierz obrazy…</button><button class="btn" id="m3Folder">📁 Cały folder…</button><button class="btn" id="m3Wyczysc" title="usuń listę">✕</button></span></div>
+      <div class="wyb" style="grid-template-columns:repeat(auto-fill,minmax(120px,1fr))" id="m3Dysk"></div>
+      <div class="small dim" style="margin-top:6px">Widok z tyłu dla pliku z dysku: przycisk „+ tył” pod miniaturą.</div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="n">2</span> Ustawienia</h2>
+    <p class="opis">Dotyczą wszystkich zaznaczonych obrazów. Domyślne wartości dały najlepsze wyniki w testach.</p>
+    <div class="ustaw" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+      <label class="f">Typ (rozdzielczość generacji) <select id="m3Typ"></select></label>
+      <label class="f">Seed <span class="row" style="gap:4px"><input type="number" id="m3Seed" value="42" style="flex:1;min-width:0"><button class="btn" data-los="m3Seed" title="losowy">🎲</button></span></label>
+      <label class="f">Liczba trójkątów (eksport TRELLIS) <select id="m3Tris"></select></label>
+      <label class="f">Tekstura <select id="m3Tex"></select></label>
+      <label class="f">Widok z tyłu <select id="m3Tyl"><option value="użyj">użyj, jeśli jest</option><option value="nie">nie używaj (tylko przód – pomaga przy palcach)</option></select></label>
+      <label class="f">Kilka seedów <input id="m3Seedy" placeholder="np. 7, 777, 98765 → osobne foldery _s&lt;seed&gt;"></label>
+      <label class="f"><span><input type="checkbox" id="m3Nadpisz"> nadpisz bryłę</span><span class="small dim">stara → mesh_stara_&lt;czas&gt;.glb</span></label>
+      <label class="f"><span><input type="checkbox" id="m3Oom" checked> ponów po braku pamięci</span><span class="small dim">postacie 1536→1024_cascade; przedmioty 1024 → 3090 → 512</span></label>
+      <label class="f">Podgląd obrotowy <select id="m3Wideo"><option value="1">tak (+~40 s na model)</option><option value="0">nie</option></select></label>
+    </div>
+    <div class="chk" id="m3Gpu"><span class="dim small">Karty GPU:</span></div>
+    <div class="small dim" style="margin-bottom:8px">🙂 <b>dokładna twarz</b> (pole pod miniaturą, postacie ludzkie): drugi przebieg na samą głowę z tego samego obrazu, +~100 s na postać. Krok 3 wstawia ją w postać. Dla kategorii z manifestu pole jest zaznaczone wg presetu (character: tak). Tekstura „auto” = wg manifestu / presetu kategorii.</div>
+    <div class="row"><button class="btn pri big" id="m3Uruchom">▶ Utwórz modele 3D</button>
+      <span class="small dim">≈ 40 s ładowania na kartę + ~85 s na model (1536, 125k) · szczyt VRAM ~12 GB</span> <span class="small blad" id="m3Blad"></span></div>
+
+    <h2 style="margin-top:18px"><span class="n">3</span> Wyniki</h2>
+    <p class="opis">Obracający się podgląd modelu; mała miniatura = obraz po wycięciu tła (to, co widział model). „Obejrzyj w 3D” otwiera model w Blenderze. Zaakceptowane trafiają do karty 3 – Clean mesh.</p>
+    <div class="m3d" id="m3Wyniki"></div>
+    <div class="small dim" style="margin-top:8px">↻ powtórz = ten sam obraz i ustawienia z nowym seedem (nadpisuje wynik).</div>
+  </section>
+  </div>
+</div>
+<div class="karta" id="k3">
+  <p class="intro"><b>Wyniki zapisują się do:</b> <code><span class="outRel"></span>/03_clean/&lt;id&gt;/</code> – &lt;id&gt;.glb, &lt;id&gt;.fbx, podgląd z 4 stron, raport<br>
+  Bryła → model w prawdziwym wymiarze (wysokość, inny bok albo pudełko), z punktem zaczepienia (origin: środek podstawy, róg dla modułów, krawędź dla zawiasów), maską liści i matowym materiałem. <b>Zaakceptowane bryły z karty 2 przechodzą tędy same</b> (procesor, kilka sekund) – ta karta służy do podglądu, modeli z dysku i powtórek. Ustawienia per model: <b>pole przy modelu &gt; jawny wybór poniżej &gt; manifest &gt; preset kategorii</b>.</p>
+  <section style="margin-bottom:16px">
+    <h2><span class="n">★</span> Przedmioty i moduły z manifestu – wymiary z size_cm (proces 3.11.2026)</h2>
+    <p class="opis">Bryły z <code>02_model3d/</code> dla pozycji manifestu. Tryb: <b>jak w podglądzie</b> (skala jednakowa, mieści się w wysokości i długości), <b>leżący</b> (gdy wysokość &lt; 1/3 długości – wg długości), <b>dokładne</b> (każda oś osobno – moduły; piwot w rogu jak ściany). Najpierw podgląd z wymiarami, akceptacja ✔ w wynikach karty, eksport w karcie 7.</p>
+    <div class="row"><button class="btn" id="prManifest">📄 Manifest…</button><div class="path" id="prManifestSciezka">— nie wybrano —</div>
+      <label class="small"><input type="checkbox" id="prWsz"> wszystkie</label>
+      <button class="btn" id="prPodglad">👁 Podgląd surowych w wymiarach</button><button class="btn pri" id="prUruchom">📐 Przygotuj zaznaczone</button><button class="btn" id="prBlender">👁 Pokaż przygotowane</button>
+      <span class="small blad" id="prBlad"></span></div>
+    <div class="panel" style="max-height:360px;overflow:auto"><table class="manifest"><thead><tr><th></th><th>ID</th><th>nazwa</th><th>grupa</th><th>size_cm</th><th>tryb</th><th>piwot</th><th>połóż</th><th>obrót 90°</th><th>oderwane (próg)</th><th>nadpisz wymiary</th><th>przygotowany</th></tr></thead><tbody id="prLista"></tbody></table></div>
+  </section>
+  <div class="grid2" style="grid-template-columns:minmax(0,2fr) minmax(0,3fr)">
+  <section>
+    <h2><span class="n">1</span> Wejście</h2>
+    <p class="opis">Zaznacz modele. Pod każdym możesz wpisać jego prawdziwą wysokość – puste pole = wymiar z ustawień / manifestu / presetu kategorii (pokazany pod miniaturą).</p>
+    <div class="panel">
+      <div class="tyt"><b>Gotowe z karty 2</b> – zaakceptowane modele, jeszcze nieoczyszczone <span class="dim" id="clGotoweIle"></span></div>
+      <div class="wyb" style="grid-template-columns:repeat(auto-fill,minmax(120px,1fr))" id="clGotowe"></div>
+    </div>
+    <div class="panel">
+      <div class="tyt"><b>Z dysku</b> – modele spoza pipeline'u (GLB, GLTF, FBX, OBJ)
+        <span class="dim" style="display:flex;gap:6px"><button class="btn" id="clPliki">🧊 Wybierz modele…</button><button class="btn" id="clFolder">📁 Cały folder…</button><button class="btn" id="clWyczysc" title="usuń listę">✕</button></span></div>
+      <div class="wyb" style="grid-template-columns:repeat(auto-fill,minmax(120px,1fr))" id="clDysk"></div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="n">2</span> Ustawienia</h2>
+    <p class="opis">Dotyczą wszystkich zaznaczonych modeli (poza wysokością wpisaną przy modelu). „auto” = wg manifestu, a gdy go nie ma – wg presetu kategorii; model bez kategorii: 1 m, bez decymacji, 2048 px, dwustronny.</p>
+    <div class="ustaw" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+      <label class="f">Wysokość (m) <input type="number" id="clWys" value="" placeholder="auto" step="0.1" min="0.01"></label>
+      <label class="f">Decymacja <select id="clTris"></select></label>
+      <label class="f">Tekstura (maks. bok) <select id="clTex"></select></label>
+      <label class="f">Materiał <select id="clDwu"><option value="auto">auto (wg kategorii)</option><option value="1">dwustronny</option><option value="0">jednostronny</option></select></label>
+    </div>
+    <div class="small dim">Format zapisu</div>
+    <div class="chk"><label><input type="checkbox" id="clGlb" checked> GLB</label><label><input type="checkbox" id="clFbx" checked> FBX</label></div>
+    <div class="small dim">Automatycznie, zawsze</div>
+    <div class="chk dim" style="font-size:12.5px"><span>✔ origin wg manifestu / presetu (domyślnie środek podstawy), model w (0,0,0)</span><span>✔ maska alfa – tylko gdy tekstura ma przezroczyste miejsca</span>
+      <label title="dopasowanie głowy, cięcie na szyi, szew na krawędzi kołnierza – ok. 15 s"><input type="checkbox" id="clGlowa"> 🙂 podmień głowę na dokładną (opcjonalnie – gdy model ma przebieg głowy z karty 2; obejrzyj wynik)</label></div>
+    <div class="row"><button class="btn pri big" id="clUruchom">▶ Oczyść modele</button>
+      <span class="small dim">~5–20 s na model · tylko procesor</span> <span class="small blad" id="clBlad"></span></div>
+
+    <h2 style="margin-top:18px"><span class="n">3</span> Wyniki</h2>
+    <p class="opis">Podgląd z 4 stron (przód · bok · tył · góra). Zaakceptowane postacie idą do karty 4 – Tekstury, a potem do karty 5 – Szkielet; pozostałe modele do karty 5 (kategorie ze szkieletem) albo do karty 4 – Tekstury.</p>
+    <div class="m3d" style="grid-template-columns:repeat(auto-fill,minmax(340px,1fr))" id="clWyniki"></div>
+    <div class="small dim" style="margin-top:8px">↻ powtórz = ten sam model z aktualnymi ustawieniami i jego wysokością (nadpisuje wynik).</div>
+  </section>
+  </div>
+</div>
+<div class="karta" id="k4">
+  <p class="intro"><b>Wyniki zapisują się do:</b> <code><span class="outRel"></span>/04_szkielet/&lt;id&gt;/</code> – model ze szkieletem (GLB/FBX), poza testowa, raport<br>
+  Oczyszczony model → szkielet i wagi skóry (SkinTokens, karta RTX 3090). Kości dostają automatycznie nazwy: ludzie – zgodne z Kimodo (działają z nimi ruchy z karty 6), zwierzęta czworonożne – Hips, Spine, Neck, Head, FrontLeg/RearLeg .L/.R, ptaki w locie – Wing1–3.L/.R, Leg, Tail, ryby – Spine, Tail, Fin.L/.R. Na końcu kość <b>Root</b> w (0,0,0) nad Hips (Unreal). Typ „auto” = z manifestu (pole <code>szkielet</code>) albo presetu kategorii. Przy wadach szkieletu (noga pod ziemią, kości się nie łączą, jedno skrzydło) pojawia się ⚠ – wtedy warto powtórzyć.</p>
+  <div class="grid2" style="grid-template-columns:minmax(0,2fr) minmax(0,3fr)">
+  <section>
+    <h2><span class="n">1</span> Wejście</h2>
+    <p class="opis">Zaznacz modele i przy każdym wybierz, czym jest – od tego zależy nazywanie kości.</p>
+    <div class="panel">
+      <div class="tyt"><b>Gotowe z karty 3</b> – zaakceptowane modele, jeszcze bez szkieletu <span class="dim" id="skGotoweIle"></span></div>
+      <div class="wyb" style="grid-template-columns:repeat(auto-fill,minmax(130px,1fr))" id="skGotowe"></div>
+    </div>
+    <div class="panel">
+      <div class="tyt"><b>Postacie zatwierdzone</b> – <code>zatwierdzone/&lt;ID&gt;/&lt;ID&gt;_tekstura.glb</code>; najpierw sklejenie (03_clean), potem szkielet <span class="dim" id="skPostacieIle"></span>
+        <span class="dim" style="display:flex;gap:6px"><label class="small"><input type="checkbox" id="skPostacieWsz"> wszystkie</label><button class="btn" id="skSklej">🧷 Sklej zaznaczone</button></span></div>
+      <div class="wyb" style="grid-template-columns:repeat(auto-fill,minmax(120px,1fr));max-height:260px;overflow:auto" id="skPostacie"></div>
+    </div>
+    <div class="panel">
+      <div class="tyt"><b>Z dysku</b> – modele spoza pipeline'u (GLB, FBX)
+        <span class="dim" style="display:flex;gap:6px"><button class="btn" id="skPliki">🧊 Wybierz modele…</button><button class="btn" id="skFolder">📁 Cały folder…</button><button class="btn" id="skWyczysc" title="usuń listę">✕</button></span></div>
+      <div class="wyb" style="grid-template-columns:repeat(auto-fill,minmax(130px,1fr))" id="skDysk"></div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="n">2</span> Ustawienia</h2>
+    <p class="opis">Domyślne wartości dały dobre wyniki na szeptusze i jeleniu (0 wierzchołków bez wag, maks. 4 wpływy).</p>
+    <div class="small dim">Nazywanie kości</div>
+    <div class="chk" style="font-size:12.5px"><span>✔ <b>człowiek</b> – nazwy Kimodo (Hips, Spine, Head, LeftArm, LeftLeg…)</span><span>✔ <b>zwierzę</b> – czworonóg</span><span>✔ <b>ptak</b> – w locie (Wing*, Leg*, Tail*)</span><span>✔ <b>ryba</b> – Spine*, Tail*, Fin*</span><span>• <b>inny</b> – nazwy z SkinTokens (bone_0…), bez Root</span></div>
+    <div class="ustaw" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+      <label class="f">Wagi skóry <select id="skTransfer"><option value="1" selected>przenieś na oryginalną siatkę (dokładniej)</option><option value="0">z uproszczonej siatki</option></select></label>
+      <label class="f">Format zapisu <select id="skFormat"><option value="glb,fbx" selected>GLB + FBX</option><option value="glb">GLB</option><option value="fbx">FBX</option></select></label>
+    </div>
+    <details class="zaaw"><summary>Zaawansowane (SkinTokens)</summary>
+      <div class="ustaw" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+        <label class="f">top_k <input type="number" id="skTopK" value="5"></label>
+        <label class="f">top_p <input type="number" id="skTopP" value="0.95" step="0.05"></label>
+        <label class="f">temperature <input type="number" id="skTemp" value="1.0" step="0.1"></label>
+        <label class="f">num_beams <input type="number" id="skBeams" value="10"></label>
+      </div></details>
+    <div class="chk" id="skGpu"><span class="dim small">Karty GPU:</span></div>
+    <div class="ustaw" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+      <label class="f">Instancji SkinTokens na kartę <input type="number" id="skInst" value="3" min="1" max="3" title="np. 3 = 3 na 3090 + 3 na 3080 + 3→2 na 3060 (limit kolejki)"></label>
+      <label class="f"><span><input type="checkbox" id="skSkutek"> do skutku</span><span class="small dim">powtórki z temperaturą 0,7 / 0,6 / 0,8 … aż nazwy kości się udadzą</span></label>
+      <label class="f" style="grid-column:1 / -1"><span><input type="checkbox" id="skProcesAuto" checked> po szkielecie od razu: nazwy + kontrola → <b>poprawka wag</b> (rozciąganie stóp i dłoni) → test ruchu</span><span class="small dim">postacie ludzkie; próg i K z sekcji 4; oryginał zostaje jako &lt;id&gt;_przed_wagami.glb</span></label>
+    </div>
+    <div class="row"><button class="btn pri big" id="skUruchom">▶ Utwórz szkielety</button>
+      <span class="small dim">~30 s na model · VRAM ~5 GB · modele dzielone po kartach</span> <span class="small blad" id="skBlad"></span></div>
+
+    <h2 style="margin-top:18px"><span class="n">3</span> Wyniki</h2>
+    <p class="opis">Spoczynek i poza testowa (każda gałąź szkieletu wygięta) – od razu widać, czy siatka idzie za kośćmi. Zaakceptowane trafiają do karty 6 – Animacja i 7 – Eksport.</p>
+    <div class="m3d" style="grid-template-columns:repeat(auto-fill,minmax(340px,1fr))" id="skWyniki"></div>
+    <div class="small dim" style="margin-top:8px">↻ powtórz = ten sam model i typ z aktualnymi ustawieniami (nadpisuje wynik). SkinTokens losuje – kolejny przebieg może dać inny szkielet.</div>
+
+    <h2 style="margin-top:18px"><span class="n">4</span> Pod Unreala: nazwy, kontrola, wagi, ruch</h2>
+    <p class="opis"><b>Nazwy + kontrola</b>: bone_N → Kosc_N (+ Root), potem kontrola (jeden Root w 0,0,0, Hips/Head/dłonie/stopy, piwot, wzrost, przód -Y, wagi ≤ 4 wpływy). <b>Popraw wagi</b>: kości końcowe (palce, dłonie, stopy) tracą wagi z wierzchołków daleko od nich – usuwa „wyciąganie” palców stóp i dłoni; oryginał zostaje jako <code>&lt;id&gt;_przed_wagami.glb</code>. <b>Test ruchu</b>: ciągnięcie i rozciąganie (wskazówka). Podgląd z ruchem: karta Animacja.</p>
+    <div class="row"><label class="small"><input type="checkbox" id="skProcWsz"> wszystkie</label>
+      <button class="btn" id="skKontrola">🔤 Nazwy + kontrola</button>
+      <label class="small">próg % wzrostu <input type="number" id="skProg" value="8" step="1" style="width:52px"></label><label class="small">K <input type="number" id="skK" value="2.5" step="0.5" style="width:52px"></label>
+      <button class="btn" id="skWagi">⚖ Popraw wagi</button><button class="btn" id="skRuch">🏃 Test ruchu</button><button class="btn" id="skBlender">👁 Pokaż w Blenderze</button>
+      <span class="small blad" id="skBlad2"></span></div>
+    <div class="panel"><table class="manifest"><thead><tr><th></th><th>ID</th><th>kości</th><th>kontrola</th><th>wagi</th><th>ruch</th></tr></thead><tbody id="skProces"></tbody></table></div>
+  </section>
+  </div>
+</div>
+<div class="karta" id="k5">
+  <p class="intro"><b>Wyniki zapisują się do:</b> <code><span class="outRel"></span>/05_tekstury/&lt;id&gt;/</code> – &lt;id&gt;.glb (.fbx) ze szkieletem, podgląd, raport, <code>_czesci/</code> (wycinki referencji)<br>
+  <b>Postacie: sekcja ★ poniżej – tekstura przed szkieletem.</b> Starsza sekcja niżej (potok TRELLIS.2) działa tylko na modelach ze szkieletem z karty 5. Ostateczne tekstury potokiem TRELLIS.2 (MIT). Tylko postacie (w karcie 1 wybrane „Postać – przód + tył”) są cięte wg kości szkieletu z karty 5 na części – głowa, tułów, ręce, nogi (ogon, skrzydła) – każda część dostaje własny wycinek z arkusza (RealESRGAN x4) i własną teksturę; potem sklejenie 1:1, matowienie (połysk ≤ 5 %) i przypięcie szkieletu. Modele bez szkieletu teksturowane w całości. Części wszystkich modeli partii dzielone po zaznaczonych kartach, model ładowany raz na kartę.</p>
+  <section style="margin-bottom:16px">
+    <h2><span class="n">★</span> Postacie z 4 widoków (proces 3.11.2026)</h2>
+    <p class="opis">Postacie z <code>zaakceptowane/</code> i <code>zatwierdzone/</code>. Kolejno: <b>profile Qwen</b> (świeże rendery bryły → referencja → Qwen, kontrola kierunku; stare pliki odkładane) → <b>przyjęcie profili</b> (nowy z Qwena / lustro drugiego) → <b>dopasuj kolory</b> po materiałach (domyślnie) albo pasami (do przodu; podgląd przód | tył | lewy | prawy → przyjmij / bez dopasowania) → <b>tekstura</b> → <b>twarz po nosie</b>, gdy w logu „BRAK TWARZY NA BRYLE” → <b>zatwierdź</b> → dalej karta 5. Szkielet: „Sklej zaznaczone”, potem szkielet. Podmieniane pliki: kopie w <code>05_tekstury/korekty/&lt;id&gt;/</code>.</p>
+    <div class="row"><label class="small"><input type="checkbox" id="pcWsz"> wszystkie</label>
+      <span class="small"><b>profile do wygenerowania:</b></span><label class="small"><input type="checkbox" id="pcLewy" checked> lewy</label><label class="small"><input type="checkbox" id="pcPrawy" checked> prawy</label>
+      <label class="small">seed <input type="number" id="pcSeed" value="42" style="width:70px"></label>
+      <label class="small" title="gotowe profile zostają; Qwen robi tylko brakujące i kontrolę kierunku"><input type="checkbox" id="pcDokoncz"> dokończ przerwane</label><button class="btn" id="pcProfile">🎨 Profile Qwen</button>
+      <label class="small" title="materiały (domyślnie, test 12 z 27.11.2026): przedmioty z SegFormera dzielone na 2–3 materiały, każdy z własną jasnością, nasyceniem, barwą, krzywą tonów i detalami jak na przodzie (RTX 3060). pasy: 14 pasów wysokości, pola „pasy do tyłu od–do” działają tylko tu">kolory <select id="pcMetoda"><option value="materialy" selected>po materiałach</option><option value="pasy">pasami</option></select></label>
+      <button class="btn" id="pcKolor" title="kolor profili do przodu wybraną metodą; wynik w panelu postaci (przód | tył | lewy | prawy), profile zmienią się dopiero po „Przyjmij kolory”">🎨 Dopasuj kolory</button>
+      <label class="small">dociągnięcie profili do obrysu <select id="pcDociag"><option value="zawsze" selected>włączone – zawsze</option><option value="auto">automatycznie (pokrycie &lt; 95 %)</option><option value="nigdy">nigdy – tylko ustawienie w kadrze</option></select></label>
+      <button class="btn" id="pcTekstura">🧵 Tekstura</button>
+      <button class="btn" id="pcTwarz">🙂 Twarz po nosie</button><button class="btn" id="pcZatwierdz">✔ Zatwierdź</button><button class="btn" id="pcBlender">👁 Pokaż w Blenderze</button>
+      <span class="small blad" id="pcBlad"></span></div>
+    <div class="panel" style="max-height:340px;overflow:auto"><table class="manifest"><thead><tr><th></th><th>ID</th><th>stan</th><th>profile</th><th>nowe z Qwena</th><th>kolory</th><th>tekstura</th></tr></thead><tbody id="pcLista"></tbody></table></div>
+    <div class="panel"><div class="tyt"><b>Wybór profili i korekta koloru</b> – jedna postać</div>
+      <div class="row"><select id="pcId"></select>
+        <label class="small">lewy <select id="pcWybL"><option value="bez_zmian">bez zmian</option><option value="qwen">nowy z Qwena</option><option value="lustro">lustro prawego</option></select></label>
+        <label class="small">prawy <select id="pcWybP"><option value="bez_zmian">bez zmian</option><option value="qwen">nowy z Qwena</option><option value="lustro">lustro lewego</option></select></label>
+        <button class="btn" id="pcPrzyjmij">Przyjmij profile</button></div>
+      <div class="row"><label class="small">pasy do tyłu od <input type="number" id="pcOd" step="0.01" placeholder="np. 0.36" style="width:70px"></label><label class="small">do <input type="number" id="pcDo" step="0.01" placeholder="0.93" style="width:70px"></label>
+        <button class="btn" id="pcKorekta">🎚 Policz korektę</button>
+        <label class="small"><input type="checkbox" id="pcKL" checked> wstaw lewy</label><label class="small"><input type="checkbox" id="pcKP" checked> wstaw prawy</label>
+        <label class="small">potem lustro <select id="pcLustro"><option value="">–</option><option value="lewy">lewy = lustro prawego</option><option value="prawy">prawy = lustro lewego</option></select></label>
+        <button class="btn" id="pcPrzyjmijK">Przyjmij korektę</button></div>
+      <div id="pcProfPodglad"></div>
+      <div id="pcPor"></div></div>
+  </section>
+  <div class="grid2" style="grid-template-columns:minmax(0,2fr) minmax(0,3fr)">
+  <section>
+    <h2><span class="n">1</span> Wejście</h2>
+    <p class="opis">Postacie (szkielet z karty 4 + arkusz przód/tył + wzrost): tekstura z 4 widoków – paczki po 10, profile z boku w Qwenie (3090 + 3080), w tym czasie poprzednia paczka teksturowana w Blenderze bez okna (3060 + procesor). Blender z oknem wyłączony, dopóki pracuje Qwen. Ustawienia obok dotyczą tylko pozostałych modeli (TRELLIS.2).</p>
+    <div class="panel">
+      <div class="tyt"><b>Gotowe do teksturowania</b> <span class="dim" id="tkGotoweIle"></span></div>
+      <div class="wyb" style="grid-template-columns:repeat(auto-fill,minmax(130px,1fr))" id="tkGotowe"></div>
+    </div>
+  </section>
+  <section>
+    <h2><span class="n">2</span> Ustawienia</h2>
+    <div class="ustaw" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+      <label class="f">Tekstura części (px) <select id="tkTexCzesc"><option value="2048" selected>2048</option><option value="4096">4096</option><option value="1024">1024</option></select></label>
+      <label class="f">Tekstura całości (px) <select id="tkTexCaly"><option value="4096" selected>4096</option><option value="2048">2048</option></select></label>
+      <label class="f">Format <select id="tkFormat"><option value="glb,fbx" selected>GLB + FBX</option><option value="glb">GLB</option></select></label>
+    </div>
+    <div class="chk"><label><input type="checkbox" id="tkWyostrz" checked> RealESRGAN x4 na wycinkach referencji (ComfyUI/spandrel)</label></div>
+    <div class="chk" id="tkGpu"><span class="dim small">Karty GPU:</span></div>
+    <div class="row"><button class="btn pri big" id="tkUruchom">▶ Teksturuj</button>
+      <span class="small dim">~15–100 s na część (3090/3080), 3060 ok. 2× wolniej · VRAM ≤ 10 GB</span> <span class="small blad" id="tkBlad"></span></div>
+    <h2 style="margin-top:18px"><span class="n">3</span> Wyniki</h2>
+    <p class="opis">Podgląd (postacie: przód | bok | tył). Przed akceptacją postacie obejrzyj w Blenderze. Zaakceptowane trafiają do karty 6 (postacie ludzkie – animacja) i 7 (eksport).</p>
+    <div class="m3d" style="grid-template-columns:repeat(auto-fill,minmax(340px,1fr))" id="tkWyniki"></div>
+  </section>
+  </div>
+</div>
+<div class="karta" id="k6">
+  <p class="intro"><b>Wyniki zapisują się do:</b> <code><span class="outRel"></span>/06_animacja/</code> – <code>ruchy/</code> (biblioteka ruchów, wspólna dla wszystkich postaci) i <code>&lt;postać&gt;/</code> (model ze szkieletem i wszystkimi klipami)<br>
+  Dwie niezależne części: <b>A</b> tworzy ruchy z opisu (Kimodo, karta RTX 3090) – raz zrobiony ruch pasuje do każdej postaci ludzkiej; <b>B</b> nakłada wybrane ruchy na postacie.</p>
+  <div class="grid2">
+  <section>
+    <h2><span class="n">A</span> Ruchy z opisu (Kimodo)</h2>
+    <p class="opis">Zaznacz ruchy z listy albo dopisz nowy i dodaj go do listy. Zaznaczone z obu zakładek tworzy przycisk na dole. Opisy po angielsku – tak Kimodo rozumie je najlepiej.</p>
+    <div class="seg" id="anTryb" style="margin-bottom:12px"><button class="on" data-t="poj">Pojedynczy ruch <span id="anIlePoj"></span></button><button data-t="ser">Seria ruchów <span id="anIleSer"></span></button></div>
+    <div id="anTabPoj">
+      <div class="small dim">Lista ruchów – kliknij, by zaznaczyć · <b>×</b> usuwa ruch z listy</div>
+      <div class="chipy" style="margin:6px 0 12px" id="anPresety"></div>
+      <div class="panel"><div class="tyt"><b>Nowy ruch</b> <span class="dim">jeden ruch = jeden klip</span></div>
+        <div class="sekw" style="grid-template-columns:130px minmax(0,1fr) 70px;margin:0"><input type="text" id="anWlasnyNazwa" placeholder="nazwa, np. chod_z_laska"><input type="text" id="anWlasny" placeholder="np. An old woman walks slowly, leaning on a wooden staff."><input type="number" id="anWlasnySek" value="4" min="1" max="30" title="sekundy"></div>
+        <div class="row" style="margin-top:8px"><button class="btn" id="anWlasnyDodaj">+ Dodaj do listy</button><span class="small dim">zostaje na liście na stałe i od razu jest zaznaczony</span></div>
+      </div>
+    </div>
+    <div id="anTabSer" class="hide">
+      <div class="small dim">Lista serii – jedna seria = jeden ciągły klip z płynnymi przejściami · <b>×</b> usuwa serię z listy</div>
+      <div class="chipy" style="margin:6px 0 12px" id="anSerie"></div>
+      <div class="panel"><div class="tyt"><b>Nowa seria</b> <span class="dim">kolejne ruchy po sobie</span></div>
+        <input type="text" id="anSekNazwa" placeholder="nazwa serii, np. podejscie_i_uklon" style="width:220px">
+        <div id="anSekwencja"></div>
+        <div class="row" style="margin-top:8px"><button class="btn" style="font-size:12px" id="anSekDodaj">+ dodaj krok</button><button class="btn" id="anSerDodaj">+ Dodaj serię do listy</button></div>
+      </div>
+    </div>
+    <div class="ustaw" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+      <label class="f">Seed <span class="row" style="gap:4px"><input type="number" id="anSeed" value="42" style="flex:1;min-width:0"><button class="btn" data-los="anSeed">🎲</button></span></label>
+      <label class="f">Warianty każdego ruchu <select id="anWarianty"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+      <label class="f">Kroki dyfuzji <input type="number" id="anKroki" value="100" min="10" max="500"></label>
+    </div>
+    <button class="btn pri big" id="anGeneruj">▶ Utwórz ruchy</button> <span class="small dim" id="anIle"></span> <span class="small blad" id="anBlad"></span>
+    <div class="panel wyn"><div class="tyt"><b>Biblioteka ruchów</b> <span class="dim">zaakceptowane można nakładać na postacie w części B</span></div>
+      <div class="klipy" id="anRuchy"></div></div>
+  </section>
+
+  <section>
+    <h2><span class="n">B</span> Nałóż ruchy na postacie</h2>
+    <p class="opis">Oteksturowane postacie ludzkie ze szkieletem (karta 5, po teksturze z karty 4) + zaznaczone ruchy z biblioteki → model ze wszystkimi klipami w jednym pliku.</p>
+    <div class="panel">
+      <div class="tyt"><b>Postacie</b> – gotowe z karty 5 (szkielet z tekstury) albo z dysku (model ze szkieletem)
+        <span class="dim" style="display:flex;gap:6px"><button class="btn" id="anPostacDysk">🧊 Z dysku…</button><button class="btn" id="anPostacWyczysc" title="usuń z listy">✕</button></span></div>
+      <div class="wyb" style="grid-template-columns:repeat(auto-fill,minmax(120px,1fr))" id="anPostacie"></div>
+    </div>
+    <div class="panel">
+      <div class="tyt"><b>Ruchy z biblioteki</b> – zaakceptowane <span class="dim" id="anRuchyIle"></span></div>
+      <div class="chipy" id="anRuchyWybor"></div>
+    </div>
+    <div class="small dim" style="margin-top:10px">Zapis</div>
+    <div class="chk"><span class="dim">GLB zawsze</span><label><input type="checkbox" id="anFbx" checked> FBX</label><label><input type="checkbox" id="anMiejsce"> ruch w miejscu (bez przesuwania postaci)</label></div>
+    <button class="btn pri big" id="anNaloz">▶ Nałóż ruchy</button> <span class="small dim">kilka sekund na postać · tylko procesor</span> <span class="small blad" id="anBladB"></span>
+    <div class="panel wyn"><div class="tyt"><b>Wyniki</b> <span class="dim">każdy klip osobno do akceptacji</span></div>
+      <div class="m3d" style="grid-template-columns:1fr" id="anWyniki"></div></div>
+    <div class="row" style="margin-top:8px"><b class="small">Podgląd paczkami w Blenderze:</b> <label class="small">od <input type="number" id="anOd" value="0" style="width:60px"></label><label class="small">ile <input type="number" id="anIle" value="10" style="width:50px"></label>
+      <label class="small">filtr <input id="anFiltr" placeholder="np. _wagi" style="width:80px"></label><button class="btn" id="anPaczka">👁 Pokaż paczkę</button><button class="btn" id="anNastepna">⏭ Następna</button><span class="small dim" id="anPaczkaInfo"></span></div>
+  </section>
+  </div>
+</div>
+<div class="karta" id="k7">
+  <p class="intro"><b>Wyniki zapisują się do:</b> <code><span class="outRel"></span>/07_eksport/&lt;ID&gt;/</code> – SM_&lt;ID&gt;.fbx (statyczny) lub SK_&lt;ID&gt;.fbx (ze szkieletem), T_&lt;ID&gt;_BC / _N / _ORM.png, raport; <code>07_eksport/indeks.json</code> – indeks ID → plik<br>
+  Zaakceptowane modele z karty 5 (ze szkieletem albo statyczne) → paczka pod Unreal Engine 5: FBX w centymetrach, osie wg <code>configs/eksport.json</code> (<span id="ekOsie">?</span>), bez leaf bones, tekstury jako osobne PNG (ORM: R = okluzja 1.0, G = szorstkość, B = metaliczność). ID = id z manifestu bez zmian. Tylko procesor.</p>
+  <div class="grid2" style="grid-template-columns:minmax(0,2fr) minmax(0,3fr)">
+  <section>
+    <h2><span class="n">1</span> Gotowe do eksportu</h2>
+    <p class="opis">Zaznacz modele. Wyniki starszej sekcji tekstur (karta 4) mają pierwszeństwo; bez nich brane są karta 5 (szkielet) i 3 (statyczne). „w indeksie” = już wyeksportowany (ponowny eksport nadpisuje). <b>Wzrost</b> (modele ze szkieletem): przed eksportem siatka i szkielet skalowane razem do podanej wysokości, stopy na z = 0; wartość z <code>configs/wzrost_postaci.json</code> &gt; manifest (z:H) &gt; 1,70 m dla człowieka (* = nie z tabeli), zmiana w polu zapisuje się w tabeli.</p>
+    <div class="panel">
+      <div class="tyt"><b>Zaakceptowane z karty 5 (lub 3/4)</b> <span class="dim" id="ekGotoweIle"></span></div>
+      <div class="wyb" style="grid-template-columns:repeat(auto-fill,minmax(130px,1fr))" id="ekGotowe"></div>
+    </div>
+    <div class="row" style="margin-top:10px"><button class="btn pri big" id="ekUruchom">▶ Eksportuj zaznaczone</button>
+      <span class="small dim">kilka sekund na model · tylko procesor</span> <span class="small blad" id="ekBlad"></span></div>
+    <div class="note" id="ekUwaga" style="display:none"></div>
+  </section>
+  <section>
+    <h2><span class="n">2</span> Indeks i braki względem manifestu</h2>
+    <p class="opis">Licznik: ile ID z manifestu ma plik FBX w indeksie, ile brakuje. Manifest jak w karcie 1 (nasz format JSON).</p>
+    <div class="row"><button class="btn" id="ekManifestWybierz">📄 Wybierz manifest JSON…</button><div class="path" id="ekManifestSciezka">— nie wybrano —</div><button class="btn" id="ekManifestWyczysc" title="bez manifestu">✕</button></div>
+    <div class="panel" id="ekLicznik"><div class="pusto">Wybierz manifest, żeby zobaczyć braki.</div></div>
+    <div class="panel"><div class="tyt"><b>Indeks</b> <span class="dim" id="ekIndeksIle"></span><span class="dim" style="margin-left:8px"><button class="btn" id="ekFolder" style="padding:2px 8px;font-size:11px">📂 Pokaż folder</button></span></div>
+      <table class="manifest"><thead><tr><th><input type="checkbox" id="ekWszystkie" title="zaznacz wszystkie"></th><th>ID</th><th>kategoria</th><th>plik</th><th>tekstury</th><th>szkielet</th><th>trójkąty</th><th>wymiary (m)</th><th>origin</th><th>data</th><th>test FBX · Unreal / gra</th></tr></thead><tbody id="ekIndeks"></tbody></table></div>
+    <h2 style="margin-top:14px"><span class="n">3</span> Unreal i folder gry</h2>
+    <p class="opis">Zaznacz w indeksie. <b>Test</b>: import do projektu testowego z materiałem MI_&lt;ID&gt; i kontrola (wymiary, dół z = 0, Root / bone_N / Head / wzrost dla postaci, tekstury BC i ORM, szorstkość ≥ 0,9). Błędy blokują kopię, uwagi zostawiają decyzję. <b>Do folderu gry</b>: tylko test OK → <code>nie importowane assety 3d/&lt;kategoria&gt;/</code> + obraz źródłowy. <b>Import</b>: wszystko z „nie importowane” do projektu gry (wznawialny).</p>
+    <div class="row"><button class="btn pri" id="ekTestFbx" title="bez Unreala: Blender wczytuje FBX i sprawdza wymiary (= raport), podstawę na z = 0, tekstury T_&lt;ID&gt;_BC / _ORM, szkielet (Root, wagi); wynik w kolumnie „test”">🧪 Sprawdź FBX (bez Unreala)</button><button class="btn" id="ekTest">🧪 Testuj zaznaczone w Unrealu</button><button class="btn" id="ekDoGry">📦 Do folderu gry (test OK)</button><button class="btn" id="ekImport">⬆ Importuj do projektu gry</button><button class="btn" id="ekBlender">👁 Pokaż zaznaczone w Blenderze</button> <span class="small blad" id="ekBlad2"></span></div>
+  </section>
+  </div>
+</div>
+<!-- ================= KARTA 8: Tło 2D (autor 27.11.2026) ================= -->
+<div class="karta" id="k8">
+  <p class="intro"><b>Wyniki zapisują się do:</b> <code>&lt;wybrany folder&gt;/bez tla/&lt;nazwa&gt;.png</code> – przezroczyste PNG; oryginały bez zmian.<br>
+  Wycinanie tła z grafik 2D (surowce, ikony, przedmioty): model BiRefNet na RTX 3060 (model do zmiany w ⚙ Ścieżki → wagi_tlo). Bierze pliki png / jpg / jpeg / webp z wybranego folderu (bez podfolderów); gotowe są pomijane, chyba że zaznaczysz „nadpisz”.</p>
+  <section>
+    <div class="row"><button class="btn" id="tlWybierz">📂 Wybierz folder z grafikami…</button><div class="path" id="tlFolder">— nie wybrano —</div>
+      <label class="small"><input type="checkbox" id="tlNadpisz"> nadpisz gotowe</label>
+      <button class="btn pri" id="tlUruchom">✂ Usuń tło</button><button class="btn" id="tlOdswiez">↻ Odśwież</button><button class="btn" id="tlPokaz">📂 Pokaż „bez tla”</button>
+      <span class="small dim" id="tlIle"></span> <span class="small blad" id="tlBlad"></span></div>
+    <div class="panel"><div class="tyt"><b>Grafiki</b> <span class="dim">– oryginał | bez tła (na szachownicy)</span></div>
+      <div class="wyb" style="grid-template-columns:repeat(auto-fill,minmax(230px,1fr))" id="tlLista"><div class="pusto">Wybierz folder.</div></div></div>
+  </section>
+</div>
+</main>
+<dialog id="scDialog" class="sciezki-dialog" aria-label="Ścieżki programu">
+  <div class="row" style="justify-content:space-between"><h2 style="margin:0">⚙ Ścieżki programu</h2><button class="btn" id="scZamknij">✕</button></div>
+  <p class="opis">Narzędzia, środowiska Pythona, wagi modeli i projekty. Ścieżka względna liczy się od katalogu programu. Zapis: <code id="scPlik"></code>. Zmiana działa od razu, bez restartu serwera (zadania już uruchomione używają starych ścieżek). Puste pole = wartość domyślna.</p>
+  <div id="scLista"></div>
+  <div class="row" style="margin-top:10px"><button class="btn pri" id="scZapisz">💾 Zapisz</button><span class="small dim" id="scInfo"></span><span class="small blad" id="scBlad"></span></div>
+</dialog>
+<dialog id="obrazPodglad" class="obraz-podglad" aria-label="Powiększony podgląd obrazu">
+  <button type="button" class="obraz-podglad-zamknij" aria-label="Zamknij podgląd">✕</button>
+  <img id="obrazPodgladImg" alt="">
+  <div id="obrazPodgladOpis" class="obraz-podglad-opis"></div>
+</dialog>
+<script src="/static/i18n.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

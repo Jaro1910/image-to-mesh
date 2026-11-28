@@ -1,0 +1,25 @@
+            DO WHAT THE FUCK YOU WANT TO PUBLIC LICENSE
+                    Version 2, December 2004
+
+ Copyright (C) 2026 Fire of Roots <info@fireofroots.co.uk>
+
+ Everyone is permitted to copy and distribute verbatim or modified
+ copies of this license document, and changing it is allowed as long
+ as the name is changed.
+
+            DO WHAT THE FUCK YOU WANT TO PUBLIC LICENSE
+   TERMS AND CONDITIONS FOR COPYING, DISTRIBUTION AND MODIFICATION
+
+  0. You just DO WHAT THE FUCK YOU WANT TO.
+
+--------------------------------------------------------------------------
+
+This licence covers the code in this repository only. The AI models it runs
+(Qwen-Image, TRELLIS.2, DINOv3, BiRefNet, SkinTokens, Kimodo, Llama 3,
+SegFormer, MediaPipe, Real-ESRGAN, SeedVR2…) are NOT part of this repository
+and each has its own licence – some of them are non-commercial. Check them
+before you use the results commercially (see README.md, "Models and licences").
+
+Not required, but appreciated: if this tool helps you make something
+commercial, a short mention of the author (Fire of Roots) somewhere in the
+credits would make our day.

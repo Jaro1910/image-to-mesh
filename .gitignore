@@ -1,0 +1,12 @@
+build/
+envs/
+miniconda3/
+repos/
+tools/
+__pycache__/
+*.pyc
+
+# ustawienia lokalne (każdy ma swoje – ścieżki ustawia się w UI: ⚙ Ścieżki)
+configs/sciezki.json
+ui/ustawienia.json
+env.local.sh

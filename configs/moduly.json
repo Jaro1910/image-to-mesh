@@ -1,0 +1,36 @@
+{
+ "_opis": "Przykład: moduły budowlane (siatka 100 × 100 × 200 cm) – normalizacja brył po clean (scripts/blender/normalizuj_modul.py, kategoria `module`). Wymiary w cm: [X szerokość, Y grubość, Z wysokość]. `przytnij`: oś -> 'oba' | 'min' | 'max' | 'wolny_koniec'. Własny plik projektu wskaż w UI: ⚙ Ścieżki → moduly.",
+ "normalizacja": {
+  "prog_odchylenia_proc": 10,
+  "tolerancja_mm": 1,
+  "przyciecie_proc": 3,
+  "pas_wolnego_konca_proc": 30,
+  "pivot": "min_xyz"
+ },
+ "moduly": {
+  "TM-01": {
+   "nazwa": "ściana 1 m",
+   "wymiar_cm": [
+    100,
+    25,
+    200
+   ],
+   "przytnij": {
+    "x": "oba"
+   },
+   "obroty": "pion"
+  },
+  "TM-02": {
+   "nazwa": "ściana z oknem",
+   "wymiar_cm": [
+    100,
+    25,
+    200
+   ],
+   "przytnij": {
+    "x": "oba"
+   },
+   "obroty": "pion"
+  }
+ }
+}

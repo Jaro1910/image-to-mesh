@@ -1,0 +1,55 @@
+{
+  "_opis": "Ustawienia eksportu do Unreal Engine 5 (krok 6). UNREAL_OSIE wpisuje autor po teście importu jednej postaci i jednego modułu 4 m w Unrealu (kierunek przodu, wysokość w jednostkach, Root jako korzeń); do tego czasu obecne -Y/Z i potwierdzone=false.",
+  "UNREAL_OSIE": {
+    "axis_forward": "-Y",
+    "axis_up": "Z",
+    "potwierdzone": false
+  },
+  "skala": "1 jednostka Unreala = 1 cm: apply_unit_scale=true, apply_scale_options=FBX_SCALE_UNITS (scena w metrach)",
+  "nazwy": {
+    "siatka_statyczna": "SM_{id}",
+    "siatka_szkieletowa": "SK_{id}",
+    "material": "M_{id}",
+    "tekstura_kolor": "T_{id}_BC",
+    "tekstura_normalne": "T_{id}_N",
+    "tekstura_orm": "T_{id}_ORM",
+    "uwaga": "{id} = id z manifestu bez zmian (np. SM_MB-01, SK_NPC-GL-01); drugi i kolejny materiał tego samego assetu: T_{id}_2_BC itd."
+  },
+  "orm": "R = okluzja (1.0), G = szorstkość, B = metaliczność – spakowane w Blenderze z tekstury metallicRoughness glTF (albo ze stałych materiału)",
+  "fbx": {
+    "add_leaf_bones": false,
+    "object_types": [
+      "MESH",
+      "ARMATURE"
+    ],
+    "path_mode": "STRIP",
+    "embed_textures": false,
+    "bake_anim": false
+  },
+  "unreal": {
+    "_opis": "Karta 7: test importu w projekcie testowym, kopia do folderu gry, import do projektu gry (3.11.2026)",
+    "bez_materialow": [
+      "moduly_budowlane"
+    ],
+    "matowienie_polysk": 0.1,
+    "grupy_na_foldery": {
+      "wyposażenie wnętrza": "wyposazenie_wnetrz",
+      "woda i brzeg": "woda_i_brzeg",
+      "drogi i przydroże": "drogi_i_przydroze",
+      "moduły — konstrukcja i ganek": "ganek"
+    },
+    "kategorie_na_foldery": {
+      "character": "postacie",
+      "creature": "postacie",
+      "prop": "przedmioty",
+      "building": "budynki_i_miejsca",
+      "module": "moduly_budowlane",
+      "vehicle": "pojazdy",
+      "animal": "natura/zwierzeta",
+      "plant": "natura/rosliny",
+      "fungus": "natura/grzyby",
+      "mineral": "natura/mineraly"
+    },
+    "_sciezki": "editor_cmd, projekt_test, projekt_gry i folder_gry są w configs/sciezki.json (UI: ⚙ Ścieżki)"
+  }
+}

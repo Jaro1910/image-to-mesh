@@ -1,0 +1,93 @@
+{
+ "_opis": "Presety per kategoria (pole `category` w manifeście). Kolejność: pole przy modelu > jawny wybór w UI > manifest > preset > domyślne UI. `tris` = docelowa liczba trójkątów robiona przez eksport TRELLIS (karta 2); clean nie decymuje (0). `tex` = tekstura TRELLIS (px). `wymiar` null = musi być w manifeście.",
+ "character": {
+  "wymiar": "z:1.75",
+  "tris": 125000,
+  "tex": 4096,
+  "dwustronny": false,
+  "origin": "podstawa_srodek",
+  "glowa": false,
+  "szkielet": "czlowiek"
+ },
+ "creature": {
+  "wymiar": "z:1.75",
+  "tris": 125000,
+  "tex": 4096,
+  "dwustronny": false,
+  "origin": "podstawa_srodek",
+  "glowa": false,
+  "szkielet": "czlowiek"
+ },
+ "animal": {
+  "wymiar": "z:1.0",
+  "tris": 100000,
+  "tex": 4096,
+  "dwustronny": false,
+  "origin": "podstawa_srodek",
+  "glowa": false,
+  "szkielet": "zwierze"
+ },
+ "plant": {
+  "wymiar": "z:1.0",
+  "tris": 100000,
+  "tex": 4096,
+  "dwustronny": true,
+  "origin": "podstawa_srodek",
+  "glowa": false,
+  "szkielet": "brak"
+ },
+ "fungus": {
+  "wymiar": "z:0.2",
+  "tris": 60000,
+  "tex": 2048,
+  "dwustronny": false,
+  "origin": "podstawa_srodek",
+  "glowa": false,
+  "szkielet": "brak"
+ },
+ "mineral": {
+  "wymiar": "bbox:0.3x0.3x0.3",
+  "tris": 40000,
+  "tex": 2048,
+  "dwustronny": false,
+  "origin": "podstawa_srodek",
+  "glowa": false,
+  "szkielet": "brak"
+ },
+ "prop": {
+  "wymiar": null,
+  "tris": 40000,
+  "tex": 2048,
+  "dwustronny": false,
+  "origin": null,
+  "glowa": false,
+  "szkielet": "brak"
+ },
+ "building": {
+  "wymiar": null,
+  "tris": 150000,
+  "tex": 4096,
+  "dwustronny": false,
+  "origin": "podstawa_rog",
+  "glowa": false,
+  "szkielet": "brak"
+ },
+ "module": {
+  "wymiar": null,
+  "tris": 60000,
+  "tex": 4096,
+  "dwustronny": false,
+  "origin": "podstawa_rog",
+  "glowa": false,
+  "szkielet": "brak"
+ },
+ "vehicle": {
+  "wymiar": null,
+  "tris": 100000,
+  "tex": 4096,
+  "dwustronny": false,
+  "origin": "podstawa_srodek",
+  "glowa": false,
+  "szkielet": "brak"
+ }
+}

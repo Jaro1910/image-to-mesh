@@ -1,0 +1,23 @@
+[
+  {"nazwa": "stanie", "kroki": [{"prompt": "A person stands still, breathing calmly, shifting weight slightly.", "sekundy": 4}]},
+  {"nazwa": "chod", "kroki": [{"prompt": "A person walks forward at a steady pace.", "sekundy": 4}]},
+  {"nazwa": "bieg", "kroki": [{"prompt": "A person runs forward.", "sekundy": 4}]},
+  {"nazwa": "skok", "kroki": [{"prompt": "A person jumps up in place.", "sekundy": 3}]},
+  {"nazwa": "wstawanie_z_kucniecia", "kroki": [{"prompt": "A person in a deep squat stands back up.", "sekundy": 3}]},
+  {"nazwa": "siadanie", "kroki": [{"prompt": "A person sits down on the ground.", "sekundy": 3}]},
+  {"nazwa": "wstawanie_z_ziemi", "kroki": [{"prompt": "A person sitting on the ground stands up.", "sekundy": 3}]},
+  {"nazwa": "siadanie_i_wstawanie", "kroki": [{"prompt": "A person sits down on the ground.", "sekundy": 3}, {"prompt": "A person sits on the ground.", "sekundy": 2}, {"prompt": "A person stands up from the ground.", "sekundy": 3}]},
+  {"nazwa": "klekniecie", "kroki": [{"prompt": "A person kneels down on one knee.", "sekundy": 3}]},
+  {"nazwa": "wstawanie_z_kolan", "kroki": [{"prompt": "A person kneeling on one knee stands up.", "sekundy": 3}]},
+  {"nazwa": "schylenie", "kroki": [{"prompt": "A person bends down to pick something up from the ground and stands up.", "sekundy": 4}]},
+  {"nazwa": "machanie", "kroki": [{"prompt": "A person waves the right hand in greeting.", "sekundy": 3}]},
+  {"nazwa": "cios", "kroki": [{"prompt": "A person throws a punch with the right fist.", "sekundy": 3}]},
+  {"nazwa": "unik", "kroki": [{"prompt": "A person quickly dodges to the side.", "sekundy": 3}]},
+  {"nazwa": "upadek", "kroki": [{"prompt": "A person falls backwards onto the ground.", "sekundy": 4}]},
+  {"nazwa": "taniec", "kroki": [{"prompt": "A person dances happily in place.", "sekundy": 6}]},
+  {"nazwa": "rzut_kamieniem", "kroki": [{"prompt": "an Woman throwing a stone forward", "sekundy": 4.0}]},
+  {"nazwa": "kucanie", "kroki": [{"prompt": "an woman making a squat from standing position", "sekundy": 5.0}]},
+  {"nazwa": "swing_sword", "kroki": [{"prompt": "person swinging his arms like with sword", "sekundy": 5.0}]},
+  {"nazwa": "machanie_rekami_w_biegu", "kroki": [{"prompt": "an young woman run and wave with her hands like trying to hit moscitos attacking her face", "sekundy": 6.0}]},
+  {"nazwa": "taniec_wolny", "kroki": [{"prompt": "an young woman dance her erotic dance changing positions", "sekundy": 10.0}]}
+]

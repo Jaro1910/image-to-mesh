@@ -1,0 +1,7 @@
+{
+ "_opis": "Wzrost postaci w metrach do eksportu i tekstury: {\"ID z manifestu\": 1.72}. Klucze zaczynające się od _ są pomijane. Własną tabelę projektu wskaż w UI: ⚙ Ścieżki → tabela_wzrostu.",
+ "_przyklad": {
+  "NPC-01": 1.72,
+  "NPC-02": 1.58
+ }
+}
